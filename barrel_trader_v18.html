@@ -1,0 +1,643 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700&display=swap');
+  .bt-wrap{background:#0a0e14;color:#c8d6e5;font-family:'Barlow Condensed',sans-serif;min-height:520px;border-radius:10px;overflow:hidden;}
+  .bt-header{background:#111820;border-bottom:1px solid #1e3a4a;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;}
+  .bt-logo{font-size:20px;font-weight:700;letter-spacing:3px;color:#e8a020;}
+  .bt-logo span{color:#4ac3e0;}
+  .bt-price-ticker{font-family:'Share Tech Mono',monospace;display:flex;align-items:center;gap:10px;}
+  .bt-price-val{font-size:19px;font-weight:600;color:#e8a020;}
+  .price-up{color:#2ecc71;} .price-down{color:#e74c3c;}
+  .bt-body{display:grid;grid-template-columns:1fr 290px;}
+  .bt-main{padding:12px 16px;border-right:1px solid #1e3a4a;overflow:hidden;}
+  .bt-sidebar{padding:12px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;}
+  .bt-panel{background:#111820;border:1px solid #1e3a4a;border-radius:8px;padding:12px;}
+  .bt-panel-title{font-size:10px;letter-spacing:2px;color:#4a6a7a;text-transform:uppercase;margin-bottom:10px;}
+  .section-tabs{display:flex;gap:0;margin-bottom:10px;border:1px solid #1e3a4a;border-radius:6px;overflow:hidden;}
+  .tab-btn{flex:1;padding:7px 0;font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;background:transparent;border:none;color:#4a6a7a;cursor:pointer;transition:all 0.15s;}
+  .tab-btn.active{background:#1a2a3a;color:#4ac3e0;}
+  .tab-btn:hover:not(.active){color:#c8d6e5;}
+  canvas#priceChart{width:100%;height:100px;display:block;margin-bottom:8px;}
+  .bt-qty-row{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+  .bt-qty-row label{font-size:11px;color:#7a9ab5;min-width:58px;}
+  .bt-qty-row input{background:#0a0e14;border:1px solid #1e3a4a;color:#c8d6e5;font-family:'Share Tech Mono',monospace;font-size:13px;padding:5px 8px;border-radius:4px;width:100%;outline:none;}
+  .bt-qty-row input:focus{border-color:#4ac3e0;}
+  .bt-btn-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:5px;}
+  .bt-btn{padding:8px;border:none;border-radius:5px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;cursor:pointer;text-transform:uppercase;}
+  .bt-btn:hover{opacity:0.85;}
+  .btn-buy{background:#1a6e3c;color:#7eedb5;} .btn-sell{background:#6e1a1a;color:#eda07e;}
+  .btn-long{background:#1a3e6e;color:#7eb5ed;} .btn-short{background:#4a1a6e;color:#c07eed;}
+  .info-btn{background:transparent;border:1px solid #2e4a5a;color:#4a6a7a;font-family:'Share Tech Mono',monospace;font-size:10px;padding:3px 8px;border-radius:4px;cursor:pointer;letter-spacing:1px;}
+  .info-btn:hover{border-color:#4ac3e0;color:#4ac3e0;}
+  .bt-progress-bar{height:3px;background:#1e3a4a;border-radius:2px;overflow:hidden;margin-top:5px;}
+  .bt-progress-fill{height:100%;background:linear-gradient(90deg,#4ac3e0,#e8a020);transition:width 1s linear;}
+  .bt-log{background:#070c10;border:1px solid #1e3a4a;border-radius:6px;padding:8px;font-family:'Share Tech Mono',monospace;font-size:10px;height:60px;overflow-y:auto;color:#4a6a7a;margin-top:8px;}
+  .log-entry{padding:1px 0;border-bottom:1px solid #0d1920;}
+  .log-buy{color:#2ecc71;} .log-sell{color:#e8a020;} .log-info{color:#4ac3e0;} .log-err{color:#e74c3c;} .log-long{color:#7eb5ed;} .log-short{color:#c07eed;} .log-pnl-pos{color:#2ecc71;} .log-pnl-neg{color:#e74c3c;}
+  .portfolio-card{background:#0d1520;border:1px solid #1e3a4a;border-radius:7px;padding:10px 12px;margin-top:8px;}
+  .pf-row{display:flex;justify-content:space-between;align-items:flex-start;padding:3px 0;}
+  .pf-label{font-size:10px;letter-spacing:1px;color:#4a6a7a;text-transform:uppercase;padding-top:1px;}
+  .pf-val{font-family:'Share Tech Mono',monospace;font-size:13px;}
+  .pf-divider{border:none;border-top:1px solid #1e3a4a;margin:5px 0;}
+  .pf-total-label{font-size:11px;letter-spacing:1.5px;color:#7a9ab5;text-transform:uppercase;}
+  .pf-total-val{font-family:'Share Tech Mono',monospace;font-size:16px;color:#e8a020;}
+  .pf-pnl{font-family:'Share Tech Mono',monospace;font-size:11px;margin-top:3px;text-align:right;}
+  .pf-barrels-sub{font-size:9px;color:#2e4a5a;font-family:'Share Tech Mono',monospace;text-align:right;}
+  .futures-table{width:100%;font-family:'Share Tech Mono',monospace;font-size:10px;border-collapse:collapse;margin-top:4px;}
+  .futures-table th{color:#4a6a7a;text-align:left;padding:3px 4px;font-weight:400;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid #1e3a4a;}
+  .futures-table td{padding:4px 4px;border-bottom:1px solid #0d1920;vertical-align:middle;}
+  .futures-table tr:last-child td{border-bottom:none;}
+  .fut-long{color:#7eb5ed;} .fut-short{color:#c07eed;}
+  .fut-pos{color:#2ecc71;} .fut-neg{color:#e74c3c;}
+  .close-btn{background:transparent;border:1px solid #2e4a5a;color:#4a6a7a;font-family:'Share Tech Mono',monospace;font-size:9px;padding:2px 5px;border-radius:3px;cursor:pointer;}
+  .close-btn:hover{border-color:#e74c3c;color:#e74c3c;}
+  .margin-bar-wrap{height:3px;background:#1e3a4a;border-radius:2px;margin-top:3px;overflow:hidden;}
+  .margin-bar{height:100%;border-radius:2px;transition:width 0.3s;}
+  .no-positions{color:#2e4a5a;font-family:'Share Tech Mono',monospace;font-size:10px;padding:8px 4px;}
+  .info-pill{display:inline-block;font-family:'Share Tech Mono',monospace;font-size:9px;padding:2px 6px;border-radius:10px;background:#0d1520;border:1px solid #1e3a4a;color:#4a6a7a;margin-left:4px;}
+  .bt-setup{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:460px;padding:32px 40px;text-align:center;}
+  .bt-setup h2{font-size:26px;font-weight:700;letter-spacing:4px;color:#e8a020;margin-bottom:6px;}
+  .bt-setup-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;width:100%;max-width:480px;margin-bottom:20px;}
+  .bt-setup-card{background:#111820;border:2px solid #1e3a4a;border-radius:8px;padding:14px;cursor:pointer;transition:border-color 0.15s;text-align:center;}
+  .bt-setup-card:hover,.bt-setup-card.selected{border-color:#e8a020;background:#1a2230;}
+  .card-label{font-size:10px;color:#7a9ab5;margin-bottom:3px;letter-spacing:1px;text-transform:uppercase;}
+  .card-val{font-family:'Share Tech Mono',monospace;font-size:20px;color:#c8d6e5;}
+  .card-sub{font-size:9px;color:#2e4a5a;margin-top:3px;}
+  .bt-start-btn{background:#e8a020;color:#0a0e14;border:none;padding:13px 36px;font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;letter-spacing:4px;text-transform:uppercase;border-radius:6px;cursor:pointer;}
+  .bt-start-btn:disabled{opacity:0.3;cursor:not-allowed;}
+  .setup-cash-row{display:flex;align-items:center;gap:10px;margin-bottom:20px;}
+  .setup-cash-row label{font-size:12px;color:#7a9ab5;}
+  .goal-box{background:#111820;border:1px solid #1e3a4a;border-radius:8px;padding:14px 18px;max-width:420px;width:100%;margin-bottom:20px;text-align:left;}
+  .goal-box-title{font-size:10px;letter-spacing:2px;color:#e8a020;text-transform:uppercase;margin-bottom:10px;}
+  .goal-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:7px;font-family:'Share Tech Mono',monospace;font-size:11px;color:#7a9ab5;line-height:1.5;}
+  .goal-row:last-child{margin-bottom:0;}
+  .goal-icon{min-width:16px;text-align:center;}
+  .bt-end{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:420px;padding:40px;text-align:center;}
+  .bt-end h2{font-size:28px;font-weight:700;letter-spacing:4px;margin-bottom:6px;}
+  .final-val{font-family:'Share Tech Mono',monospace;font-size:38px;margin:14px 0;}
+  .end-label{font-size:12px;color:#4a6a7a;letter-spacing:2px;text-transform:uppercase;}
+  .bt-restart-btn{background:transparent;color:#4ac3e0;border:1px solid #4ac3e0;padding:9px 28px;font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:600;letter-spacing:3px;text-transform:uppercase;border-radius:5px;cursor:pointer;margin-top:14px;}
+  .bt-restart-btn:hover{background:#4ac3e0;color:#0a0e14;}
+  .mono-info{font-family:'Share Tech Mono',monospace;font-size:11px;color:#4a6a7a;line-height:1.7;}
+  .modal-box{background:#111820;border:1px solid #1e3a4a;border-radius:10px;padding:20px 22px;max-width:340px;width:90%;position:relative;}
+  .modal-title{font-size:14px;font-weight:700;letter-spacing:2px;color:#e8a020;text-transform:uppercase;margin-bottom:14px;}
+  .modal-close{position:absolute;top:12px;right:14px;background:transparent;border:none;color:#4a6a7a;font-size:16px;cursor:pointer;font-family:'Share Tech Mono',monospace;}
+  .modal-close:hover{color:#c8d6e5;}
+  .modal-section{margin-bottom:12px;}
+  .modal-section-title{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.5px;color:#4ac3e0;text-transform:uppercase;margin-bottom:5px;}
+  .modal-text{font-family:'Share Tech Mono',monospace;font-size:11px;color:#7a9ab5;line-height:1.65;}
+  .modal-text b{color:#c8d6e5;}
+  .modal-stat-row{display:flex;justify-content:space-between;font-family:'Share Tech Mono',monospace;font-size:11px;padding:3px 0;border-bottom:1px solid #0d1920;}
+  .modal-stat-row:last-child{border-bottom:none;}
+  .modal-stat-label{color:#4a6a7a;} .modal-stat-val{color:#c8d6e5;}
+</style>
+
+<div class="bt-wrap" style="position:relative;">
+  <div class="bt-header">
+    <div class="bt-logo">BARREL <span>TRADER</span></div>
+    <div class="bt-price-ticker">
+      <span style="font-size:10px;letter-spacing:2px;color:#4a6a7a;">BRENT CRUDE</span>
+      <span class="bt-price-val" id="headerPrice">--.-</span>
+      <span id="headerChange" style="font-size:12px;color:#4a6a7a;">loading...</span>
+    </div>
+  </div>
+  <div id="mainArea"></div>
+  <div id="modalLayer" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;z-index:100;border-radius:10px;background:rgba(0,0,0,0.75);"></div>
+</div>
+
+<script>
+(function(){
+  const REFRESH_SECS=600, LEVERAGE=10, CONTRACT_BBLS=100, MARGIN_CALL_PCT=0.8;
+  const durations=[{label:'1 Day',secs:86400},{label:'3 Days',secs:259200},{label:'1 Week',secs:604800}];
+
+  let selIdx=null, startCash=10000, cash=0, barrels=0;
+  let futures=[], futIdSeq=0;
+  let price=null, priceHistory=[], logs=[];
+  let startPortfolio=0, startTime=null, durSecs=0, timeLeft=0;
+  let ticker=null, lastFetch=0, fetching=false, nextIn=0, flicker=null;
+  let activeTab='spot';
+
+  const $=id=>document.getElementById(id);
+  const fmt$=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fmtK=n=>n>=1e6?'$'+(n/1e6).toFixed(1)+'M':n>=1000?'$'+(n/1000).toFixed(1)+'k':fmt$(n);
+  const pad=n=>String(n).padStart(2,'0');
+  function fmtTime(s){
+    if(s>=86400){const d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60);return `${d}d ${pad(h)}h ${pad(m)}m`;}
+    return `${pad(Math.floor(s/3600))}:${pad(Math.floor((s%3600)/60))}:${pad(s%60)}`;
+  }
+  const fmtR=s=>s<=0?'now':s<60?s+'s':Math.ceil(s/60)+'m';
+
+  function futPnl(f){if(!price)return 0;return(f.dir==='long'?1:-1)*(price-f.entryPrice)*f.contracts*CONTRACT_BBLS;}
+  function totalFuturesPnl(){return futures.reduce((s,f)=>s+futPnl(f),0);}
+  function totalFuturesMargin(){return futures.reduce((s,f)=>s+f.margin,0);}
+  function barrelValue(){return barrels*(price||0);}
+  function pv(){return cash+barrelValue()+totalFuturesMargin()+totalFuturesPnl();}
+
+  function showInfoModal(){
+    const layer=$('modalLayer');if(!layer)return;
+    const ep=price?price.toFixed(2):'75.00';
+    const margin1=(CONTRACT_BBLS*(price||75)/LEVERAGE).toFixed(2);
+    layer.style.display='flex';
+    layer.innerHTML=`<div class="modal-box">
+      <button class="modal-close" onclick="window.__btCloseModal()">✕</button>
+      <div class="modal-title">How futures work</div>
+      <div class="modal-section">
+        <div class="modal-section-title">What is a futures contract?</div>
+        <div class="modal-text">A futures contract lets you bet on whether Brent Crude's price will go <b>up</b> or <b>down</b> — without buying physical barrels. Each contract represents <b>${CONTRACT_BBLS} barrels</b>.</div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Long vs Short</div>
+        <div class="modal-text"><b>Long ▲</b> — you profit if the price rises after you open.<br><b>Short ▼</b> — you profit if the price falls after you open.</div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Leverage & margin</div>
+        <div class="modal-text">You use <b>${LEVERAGE}× leverage</b>. You only put up <b>1/${LEVERAGE}th</b> of the notional value as margin. This amplifies both gains and losses.</div>
+        <div style="margin-top:8px;">
+          <div class="modal-stat-row"><span class="modal-stat-label">Contract size</span><span class="modal-stat-val">${CONTRACT_BBLS} bbl</span></div>
+          <div class="modal-stat-row"><span class="modal-stat-label">Current price</span><span class="modal-stat-val">$${ep}/bbl</span></div>
+          <div class="modal-stat-row"><span class="modal-stat-label">Notional (1 contract)</span><span class="modal-stat-val">${fmtK(CONTRACT_BBLS*(price||75))}</span></div>
+          <div class="modal-stat-row"><span class="modal-stat-label">Margin required</span><span class="modal-stat-val">$${margin1}</span></div>
+        </div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">P&L calculation</div>
+        <div class="modal-text">P&L = (current price − entry price) × contracts × ${CONTRACT_BBLS}<br>For shorts, the sign is reversed.</div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Closing a position</div>
+        <div class="modal-text">Hit <b>✕</b> next to any open position to close it at the current market price. Your margin plus any P&L is returned to your cash balance.</div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Margin calls</div>
+        <div class="modal-text">If your position moves <b>${Math.round(MARGIN_CALL_PCT*100)}% against your margin</b>, it is automatically liquidated. You keep whatever is left.</div>
+      </div>
+      <div class="modal-section" style="margin-bottom:0;">
+        <div class="modal-section-title">End of session</div>
+        <div class="modal-text">All open futures are closed at the <b>current market price</b> when time runs out. P&L is realised and added to your final score.</div>
+      </div>
+    </div>`;
+  }
+
+  async function fetchPrice(){
+    if(fetching)return;
+    fetching=true;
+    const nrEl=$('nextRefreshVal');if(nrEl)nrEl.textContent='fetching...';
+    let newPrice=null;
+    for(const host of['query1','query2']){
+      try{
+        const url=`https://${host}.finance.yahoo.com/v8/finance/chart/BZ=F?interval=1m&range=1d`;
+        const proxy='https://api.allorigins.win/get?url='+encodeURIComponent(url);
+        const res=await fetch(proxy,{signal:AbortSignal.timeout(8000)});
+        const outer=await res.json(), data=JSON.parse(outer.contents);
+        const p=data?.chart?.result?.[0]?.meta?.regularMarketPrice;
+        const prev=data?.chart?.result?.[0]?.meta?.chartPreviousClose;
+        if(p&&p>0){newPrice={price:p,change:p-(prev||p),changePct:prev?((p-prev)/prev*100):0};break;}
+      }catch(e){}
+    }
+    if(newPrice){
+      price=newPrice.price;
+      priceHistory.push({t:Date.now(),p:price});
+      if(priceHistory.length>120)priceHistory.shift();
+      updateTicker(newPrice.change,newPrice.changePct);
+      checkMarginCalls();drawChart();updateStats();
+      lastFetch=Date.now();nextIn=REFRESH_SECS;
+      addLog(`Price updated: $${price.toFixed(2)}/bbl`,'log-info');
+    } else { addLog('Could not fetch price — will retry','log-err'); }
+    fetching=false;
+  }
+
+  function checkMarginCalls(){
+    futures.filter(f=>futPnl(f)<=-f.margin*MARGIN_CALL_PCT).map(f=>f.id).forEach(id=>closeFuture(id,true));
+  }
+  function closeFuture(id,marginCall=false){
+    const idx=futures.findIndex(f=>f.id===id);if(idx<0)return;
+    const f=futures[idx],pnl=futPnl(f);
+    cash+=Math.max(0,f.margin+pnl);futures.splice(idx,1);
+    const d=pnl>=0?'+':'',tag=pnl>=0?'log-pnl-pos':'log-pnl-neg';
+    addLog(marginCall?`MARGIN CALL — ${f.dir.toUpperCase()} ×${f.contracts} liquidated. P&L: ${d}${fmt$(pnl)}`:`CLOSE ${f.dir.toUpperCase()} ×${f.contracts} @ $${price.toFixed(2)} — P&L: ${d}${fmt$(pnl)}`,marginCall?'log-err':tag);
+    updateStats();
+  }
+
+  function updateTicker(change,changePct){
+    const hp=$('headerPrice'),hc=$('headerChange');if(!hp)return;
+    hp.textContent=price.toFixed(2);
+    const d=change>=0?'+':'';
+    hc.textContent=`${d}${change.toFixed(2)} (${d}${changePct.toFixed(2)}%)`;
+    hc.className=change>=0?'price-up':'price-down';
+    if(flicker)clearTimeout(flicker);
+    hp.style.color=change>=0?'#2ecc71':'#e74c3c';
+    flicker=setTimeout(()=>{if(hp)hp.style.color='#e8a020';},800);
+  }
+
+  function addLog(msg,cls){
+    const t=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+    logs.unshift({t,msg,cls});if(logs.length>60)logs.pop();
+    const el=$('tradeLog');
+    if(el)el.innerHTML=logs.map(e=>`<div class="log-entry ${e.cls}">${e.t} ${e.msg}</div>`).join('');
+  }
+
+  function barrelIconPlan(count){
+    const MAX=24;
+    if(count<=MAX)return Array.from({length:count},()=>({label:null}));
+    const tiers=[5,10,25,50,100,250,500,1000,2500,5000,10000,50000,100000];
+    let mult=tiers.find(m=>Math.floor(count/m)+count%m<=MAX)||tiers[tiers.length-1];
+    const big=Math.floor(count/mult),rem=count%mult,lbl='×'+mult.toLocaleString();
+    return [...Array.from({length:big},()=>({label:lbl})),...Array.from({length:rem},()=>({label:null}))];
+  }
+
+  function drawPositionViz(){
+    const canvas=$('posCanvas');if(!canvas)return;
+    const W=canvas.offsetWidth||360;
+    const BW=20,BH=27,BGAP_X=3,BGAP_Y=4;
+    const BILL_W=48,BILL_H=19,BILL_SPACING=6;
+    const CW=46,CH=44,CGAP_X=5,CGAP_Y=5;
+    const LABEL_TOP=18,LABEL_BOT=16,PAD_TOP=6;
+    const MAX_BILLS=14,MAX_BARREL_COLS=6,MAX_CONTRACT_COLS=3;
+    const colW=Math.floor(W/3)-8;
+    const cashCX=colW/2+4,bvCX=colW+colW/2+8,futCX=colW*2+colW/2+12;
+
+    const icons=barrelIconPlan(barrels);
+    const numIcons=icons.length;
+    const bCols=Math.max(1,Math.min(MAX_BARREL_COLS,Math.floor(colW/(BW+BGAP_X))));
+    const bRows=numIcons>0?Math.ceil(numIcons/bCols):0;
+    const barrelGridH=bRows>0?bRows*(BH+BGAP_Y)-BGAP_Y:0;
+
+    const total=pv()||startCash||1;
+    const cashFrac=Math.max(0,Math.min(1,cash/total));
+    const numBills=cash>0?Math.max(1,Math.round(cashFrac*MAX_BILLS)):0;
+    const billStackH=numBills>0?(numBills-1)*BILL_SPACING+BILL_H:0;
+
+    const numContracts=futures.length;
+    const cCols=Math.max(1,Math.min(MAX_CONTRACT_COLS,Math.floor(colW/(CW+CGAP_X))));
+    const cRows=numContracts>0?Math.ceil(numContracts/cCols):0;
+    const contractGridH=cRows>0?cRows*(CH+CGAP_Y)-CGAP_Y:0;
+
+    const bblLabelH=numIcons>0?LABEL_TOP:0,futLabelH=numContracts>0?LABEL_TOP:0;
+    const contentH=Math.max(billStackH,barrelGridH+bblLabelH,contractGridH+futLabelH);
+    const H=PAD_TOP+contentH+LABEL_BOT+6;
+
+    canvas.height=H;canvas.width=W;
+    const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);
+    const groundY=H-LABEL_BOT-4;
+
+    function drawBill(x,y,w,h){
+      ctx.fillStyle='#1a5c32';ctx.strokeStyle='#2ecc71';ctx.lineWidth=0.6;
+      ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,2);else ctx.rect(x,y,w,h);
+      ctx.fill();ctx.stroke();
+      ctx.strokeStyle='rgba(46,204,113,0.35)';ctx.lineWidth=0.4;
+      ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x+2,y+2,w-4,h-4,1);else ctx.rect(x+2,y+2,w-4,h-4);ctx.stroke();
+      const cx=x+w/2,cy=y+h/2;
+      ctx.strokeStyle='rgba(46,204,113,0.5)';ctx.lineWidth=0.5;
+      ctx.beginPath();ctx.arc(cx,cy,h*0.28,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='rgba(46,204,113,0.85)';
+      ctx.font=`bold ${Math.max(6,Math.floor(h*0.5))}px Share Tech Mono,monospace`;
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('$',cx,cy+0.5);
+    }
+    function drawOilBarrel(x,y,bw,bh,label){
+      const cx=x+bw/2,eh=bh*0.14,ew=bw/2,isB=!!label;
+      ctx.fillStyle=isB?'#1e1a0a':'#1a1a2e';ctx.strokeStyle=isB?'#e8a020':'#4ac3e0';ctx.lineWidth=isB?1.0:0.8;
+      ctx.beginPath();ctx.ellipse(cx,y+eh,ew,eh,0,Math.PI,0,true);ctx.lineTo(x+bw,y+bh-eh);
+      ctx.ellipse(cx,y+bh-eh,ew,eh,0,0,Math.PI);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.ellipse(cx,y+bh-eh,ew,eh,0,0,Math.PI*2);
+      ctx.fillStyle=isB?'#140e00':'#141428';ctx.fill();ctx.strokeStyle=isB?'#e8a020':'#4ac3e0';ctx.stroke();
+      ctx.beginPath();ctx.ellipse(cx,y+eh,ew,eh,0,0,Math.PI*2);
+      ctx.fillStyle=isB?'#2a2000':'#252545';ctx.fill();ctx.strokeStyle=isB?'#f0b535':'#6adcf0';ctx.lineWidth=0.7;ctx.stroke();
+      const hc=isB?'#e8a020':'#4ac3e0';
+      for(const by of[y+bh*0.3,y+bh*0.7]){
+        ctx.beginPath();ctx.ellipse(cx,by,ew+1,eh*0.6,0,0,Math.PI*2);
+        ctx.fillStyle=isB?'rgba(232,160,32,0.12)':'rgba(74,195,224,0.10)';ctx.fill();
+        ctx.strokeStyle=hc;ctx.lineWidth=1.2;ctx.stroke();
+      }
+      ctx.strokeStyle=isB?'rgba(232,160,32,0.25)':'rgba(74,195,224,0.22)';ctx.lineWidth=0.5;
+      for(const lx of[cx-bw*0.22,cx,cx+bw*0.22]){ctx.beginPath();ctx.moveTo(lx,y+eh);ctx.lineTo(lx,y+bh-eh);ctx.stroke();}
+      ctx.beginPath();ctx.arc(cx+bw*0.18,y+eh+1,Math.max(1.5,bw*0.07),0,Math.PI*2);ctx.fillStyle=hc;ctx.fill();
+      if(label){ctx.fillStyle='#e8a020';ctx.font=`bold ${Math.max(6,Math.floor(bw*0.34))}px Share Tech Mono,monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,cx,y+bh*0.52);}
+    }
+    function drawContractCard(x,y,cw,ch,f){
+      const isLong=f.dir==='long',borderColor=isLong?'#7eb5ed':'#c07eed';
+      const pnl=futPnl(f),pnlColor=pnl>=0?'#2ecc71':'#e74c3c';
+      const pnlStr=(pnl>=0?'+':'')+fmtK(pnl);
+      ctx.fillStyle=isLong?'#080f1e':'#10081e';ctx.strokeStyle=borderColor;ctx.lineWidth=0.9;
+      ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,cw,ch,3);else ctx.rect(x,y,cw,ch);
+      ctx.fill();ctx.stroke();
+      ctx.fillStyle=borderColor;
+      ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,cw,5,{topLeft:3,topRight:3,bottomLeft:0,bottomRight:0});else ctx.rect(x,y,cw,5);
+      ctx.fill();
+      ctx.fillStyle=borderColor;ctx.font=`bold 15px Share Tech Mono,monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(isLong?'▲':'▼',x+cw/2,y+ch*0.36);
+      ctx.fillStyle='rgba(200,214,229,0.55)';ctx.font=`10px Share Tech Mono,monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('×'+f.contracts,x+cw/2,y+ch*0.58);
+      ctx.fillStyle=pnlColor;ctx.font=`bold 11px Share Tech Mono,monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(pnlStr,x+cw/2,y+ch*0.82);
+    }
+
+    if(numBills>0){
+      const stackTopY=groundY-billStackH,billX=cashCX-BILL_W/2;
+      for(let i=numBills-1;i>=0;i--) drawBill(billX,stackTopY+i*BILL_SPACING,BILL_W,BILL_H);
+      ctx.fillStyle='#2ecc71';ctx.font='bold 10px Share Tech Mono,monospace';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(fmtK(cash),cashCX,groundY+3);
+    } else {
+      ctx.fillStyle='#1e3a4a';ctx.font='10px Share Tech Mono,monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('no cash',cashCX,groundY/2+4);
+    }
+    if(numIcons>0){
+      const ac=Math.min(bCols,numIcons),gw=ac*(BW+BGAP_X)-BGAP_X,sx=bvCX-gw/2,gt=groundY-barrelGridH;
+      ctx.fillStyle='#4ac3e0';ctx.font='bold 10px Share Tech Mono,monospace';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(barrels.toLocaleString()+' bbl',bvCX,gt-2);
+      let idx=0;for(let r=bRows-1;r>=0;r--){for(let c=0;c<bCols&&idx<numIcons;c++,idx++){drawOilBarrel(sx+c*(BW+BGAP_X),groundY-BH-(r*(BH+BGAP_Y)),BW,BH,icons[idx].label);}}
+      ctx.fillStyle='#4ac3e0';ctx.font='bold 10px Share Tech Mono,monospace';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(fmtK(barrelValue()),bvCX,groundY+3);
+    } else {
+      ctx.fillStyle='#1e3a4a';ctx.font='10px Share Tech Mono,monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('no barrels',bvCX,groundY/2+4);
+    }
+    if(numContracts>0){
+      const ac=Math.min(cCols,numContracts),gw=ac*(CW+CGAP_X)-CGAP_X,sx=futCX-gw/2,gt=groundY-contractGridH;
+      ctx.fillStyle='#9070c0';ctx.font='bold 10px Share Tech Mono,monospace';ctx.textAlign='center';ctx.textBaseline='bottom';
+      const lc=futures.filter(f=>f.dir==='long').length,sc=futures.filter(f=>f.dir==='short').length;
+      ctx.fillText(lc&&sc?`${lc}L / ${sc}S`:lc?`${lc} long`:`${sc} short`,futCX,gt-2);
+      let idx=0;for(let r=cRows-1;r>=0;r--){for(let c=0;c<cCols&&idx<numContracts;c++,idx++){drawContractCard(sx+c*(CW+CGAP_X),groundY-CH-(r*(CH+CGAP_Y)),CW,CH,futures[idx]);}}
+      const fpnl=totalFuturesPnl();
+      ctx.fillStyle=fpnl>=0?'#2ecc71':'#e74c3c';ctx.font='bold 10px Share Tech Mono,monospace';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText((fpnl>=0?'+':'')+fmtK(fpnl),futCX,groundY+3);
+    } else {
+      ctx.fillStyle='#1e3a4a';ctx.font='10px Share Tech Mono,monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('no futures',futCX,groundY/2+4);
+    }
+    ctx.strokeStyle='#1e3a4a';ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(4,groundY+1);ctx.lineTo(W-4,groundY+1);ctx.stroke();
+    ctx.strokeStyle='#0d1a28';ctx.lineWidth=0.5;
+    const d1x=Math.floor(W/3)+4,d2x=Math.floor(W*2/3)+4;
+    ctx.beginPath();ctx.moveTo(d1x,PAD_TOP+4);ctx.lineTo(d1x,groundY-2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(d2x,PAD_TOP+4);ctx.lineTo(d2x,groundY-2);ctx.stroke();
+  }
+
+  function renderFuturesTable(){
+    const el=$('futuresTableWrap');if(!el)return;
+    if(futures.length===0){el.innerHTML='<div class="no-positions">No open positions</div>';return;}
+    el.innerHTML=`<table class="futures-table"><thead><tr><th>Dir</th><th>Lots</th><th>Entry</th><th>P&L</th><th></th></tr></thead><tbody>${futures.map(f=>{
+      const pnl=futPnl(f),mu=Math.min(1,Math.max(0,-pnl/f.margin));
+      const bc=mu>0.6?'#e74c3c':mu>0.3?'#e8a020':'#2ecc71',d=pnl>=0?'+':'';
+      return `<tr><td class="fut-${f.dir}">${f.dir.toUpperCase()}</td><td>${f.contracts}×</td><td>$${f.entryPrice.toFixed(2)}</td><td class="${pnl>=0?'fut-pos':'fut-neg'}">${d}${fmt$(pnl)}<div class="margin-bar-wrap"><div class="margin-bar" style="width:${(mu*100).toFixed(0)}%;background:${bc};"></div></div></td><td><button class="close-btn" onclick="window.__btCloseFut(${f.id})">✕</button></td></tr>`;
+    }).join('')}</tbody></table>`;
+  }
+
+  function updateStats(){
+    const bv=barrelValue(),fpnl=totalFuturesPnl(),fm=totalFuturesMargin();
+    const total=pv(),pnl=total-startPortfolio,pct=startPortfolio>0?(pnl/startPortfolio*100):0,d=pnl>=0?'+':'';
+    const set=(id,val)=>{const e=$(id);if(e)e.textContent=val;};
+    set('pfCash',fmt$(cash));set('pfBarrelVal',fmt$(bv));
+    set('pfBarrelSub',barrels>0?`${barrels.toLocaleString()} bbl × $${(price||0).toFixed(2)}`:'no barrels held');
+    set('pfFutMargin',fmt$(fm));set('pfFutPnl',(fpnl>=0?'+':'')+fmt$(fpnl));
+    if($('pfFutPnl'))$('pfFutPnl').style.color=fpnl>=0?'#2ecc71':'#e74c3c';
+    set('pfTotal',fmt$(total));
+    if($('pfPnl')){$('pfPnl').textContent=`${d}${fmt$(pnl)} (${d}${pct.toFixed(2)}%) vs start`;$('pfPnl').className='pf-pnl '+(pnl>=0?'price-up':'price-down');}
+    drawPositionViz();renderFuturesTable();
+  }
+
+  function drawChart(){
+    const c=$('priceChart');if(!c||priceHistory.length<2)return;
+    const ctx=c.getContext('2d'),W=c.offsetWidth||400,H=c.offsetHeight||100;
+    c.width=W;c.height=H;ctx.clearRect(0,0,W,H);
+    const ps=priceHistory.map(p=>p.p);
+    const mn=Math.min(...ps)*0.9995,mx=Math.max(...ps)*1.0005,rng=mx-mn||1;
+    const pts=ps.map((p,i)=>({x:(i/(ps.length-1))*(W-20)+10,y:H-8-((p-mn)/rng)*(H-18)}));
+    ctx.strokeStyle='#1e3a4a';ctx.lineWidth=0.5;
+    for(let i=1;i<=3;i++){ctx.beginPath();ctx.moveTo(0,(H/4)*i);ctx.lineTo(W,(H/4)*i);ctx.stroke();}
+    futures.forEach(f=>{
+      const entY=H-8-((f.entryPrice-mn)/rng)*(H-18);
+      ctx.strokeStyle=f.dir==='long'?'rgba(126,181,237,0.4)':'rgba(192,126,237,0.4)';
+      ctx.lineWidth=0.8;ctx.setLineDash([3,3]);
+      ctx.beginPath();ctx.moveTo(0,entY);ctx.lineTo(W,entY);ctx.stroke();ctx.setLineDash([]);
+    });
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'rgba(74,195,224,0.18)');g.addColorStop(1,'rgba(74,195,224,0)');
+    ctx.beginPath();ctx.moveTo(pts[0].x,H);pts.forEach(p=>ctx.lineTo(p.x,p.y));
+    ctx.lineTo(pts[pts.length-1].x,H);ctx.closePath();ctx.fillStyle=g;ctx.fill();
+    ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);pts.forEach(p=>ctx.lineTo(p.x,p.y));
+    ctx.strokeStyle='#4ac3e0';ctx.lineWidth=1.6;ctx.stroke();
+    const last=pts[pts.length-1];
+    ctx.fillStyle='#e8a020';ctx.beginPath();ctx.arc(last.x,last.y,3.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#4a6a7a';ctx.font='9px Share Tech Mono,monospace';ctx.textAlign='right';
+    ctx.fillText(mx.toFixed(2),W-2,10);ctx.fillText(mn.toFixed(2),W-2,H-2);
+  }
+
+  function doBuy(){
+    const qty=parseInt($('spotQty')?.value)||0;if(!qty)return addLog('Enter a valid quantity','log-info');
+    if(!price)return addLog('Waiting for price data','log-info');
+    const cost=qty*price;if(cost>cash)return addLog(`Insufficient funds (need ${fmt$(cost)})`,'log-info');
+    cash-=cost;barrels+=qty;addLog(`BUY ${qty.toLocaleString()} bbl @ $${price.toFixed(2)} = ${fmt$(cost)}`,'log-buy');
+    updateStats();spotPreview();
+  }
+  function doSell(){
+    const qty=parseInt($('spotQty')?.value)||0;if(!qty)return addLog('Enter a valid quantity','log-info');
+    if(!price)return addLog('Waiting for price data','log-info');
+    if(qty>barrels)return addLog(`Only ${barrels.toLocaleString()} barrels held`,'log-info');
+    cash+=qty*price;barrels-=qty;addLog(`SELL ${qty.toLocaleString()} bbl @ $${price.toFixed(2)} = ${fmt$(qty*price)}`,'log-sell');
+    updateStats();spotPreview();
+  }
+  function openFuture(dir){
+    const contracts=parseInt($('futContracts')?.value)||0;if(!contracts)return addLog('Enter number of contracts','log-info');
+    if(!price)return addLog('Waiting for price data','log-info');
+    const notional=contracts*CONTRACT_BBLS*price,margin=notional/LEVERAGE;
+    if(margin>cash)return addLog(`Insufficient margin. Need ${fmt$(margin)}`,'log-info');
+    cash-=margin;futures.push({id:++futIdSeq,dir,contracts,entryPrice:price,margin});
+    addLog(`OPEN ${dir.toUpperCase()} ×${contracts} @ $${price.toFixed(2)} — Margin: ${fmt$(margin)}`,dir==='long'?'log-long':'log-short');
+    updateStats();futPreview();
+  }
+  function spotPreview(){
+    const qty=parseInt($('spotQty')?.value)||0,el=$('spotCostPreview');if(!el)return;
+    el.textContent=(!price||!qty)?'-- est. cost':fmtK(qty*price)+' est.';
+  }
+  function futPreview(){
+    const c=parseInt($('futContracts')?.value)||0,el=$('futMarginPreview');if(!el)return;
+    if(!price||!c){el.textContent='-- margin required';return;}
+    const notional=c*CONTRACT_BBLS*price,margin=notional/LEVERAGE;
+    el.textContent=`Margin: ${fmt$(margin)} · Notional: ${fmtK(notional)}`;
+  }
+  function switchTab(tab){
+    activeTab=tab;
+    ['spot','futures'].forEach(t=>{
+      const btn=$(`tab-${t}`),panel=$(`panel-${t}`);
+      if(btn)btn.classList.toggle('active',t===tab);
+      if(panel)panel.style.display=t===tab?'block':'none';
+    });
+  }
+
+  function endGame(){
+    clearInterval(ticker);ticker=null;
+    futures.forEach(f=>{cash+=Math.max(0,f.margin+futPnl(f));});futures=[];
+    const total=cash+barrelValue(),pnl=total-startPortfolio,pct=startPortfolio>0?(pnl/startPortfolio*100):0;
+    const d=pnl>=0?'+':'',win=pnl>=0;
+    $('mainArea').innerHTML=`<div class="bt-end">
+      <div class="end-label">session complete</div>
+      <h2 style="color:${win?'#2ecc71':'#e74c3c'}">${win?'PROFIT':'LOSS'}</h2>
+      <div class="final-val" style="color:${win?'#2ecc71':'#e74c3c'}">${fmt$(total)}</div>
+      <div class="end-label">final portfolio value</div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:18px;color:${win?'#2ecc71':'#e74c3c'};margin:8px 0 14px;">${d}${fmt$(pnl)} (${d}${pct.toFixed(2)}%)</div>
+      <div style="background:#111820;border:1px solid #1e3a4a;border-radius:8px;padding:12px 18px;font-family:'Share Tech Mono',monospace;font-size:12px;color:#4a6a7a;text-align:left;min-width:260px;">
+        <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>Cash</span><span style="color:#2ecc71">${fmt$(cash)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>Barrels (${barrels.toLocaleString()} bbl)</span><span style="color:#4ac3e0">${fmt$(barrelValue())}</span></div>
+        <div style="border-top:1px solid #1e3a4a;margin:5px 0;"></div>
+        <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:#7a9ab5;">Total</span><span style="color:#e8a020;font-size:14px;">${fmt$(total)}</span></div>
+      </div>
+      <button class="bt-restart-btn" onclick="window.__btR()">TRADE AGAIN</button>
+    </div>`;
+  }
+
+  function renderGame(){
+    $('mainArea').innerHTML=`<div class="bt-body">
+      <div class="bt-main">
+        <div style="font-size:10px;letter-spacing:2px;color:#4a6a7a;text-transform:uppercase;margin-bottom:6px;">Brent Crude · USD/bbl · Live</div>
+        <canvas id="priceChart"></canvas>
+        <canvas id="posCanvas" style="width:100%;display:block;background:#0a0e14;border-radius:5px;margin-bottom:8px;"></canvas>
+        <div class="portfolio-card">
+          <div style="font-size:10px;letter-spacing:2px;color:#4a6a7a;text-transform:uppercase;margin-bottom:6px;">Portfolio</div>
+          <div class="pf-row"><span class="pf-label" style="color:#2ecc71;opacity:0.8;">Cash</span><span class="pf-val" style="color:#2ecc71;" id="pfCash">${fmt$(cash)}</span></div>
+          <div class="pf-row"><span class="pf-label" style="color:#4ac3e0;opacity:0.8;">Spot barrels</span><div style="text-align:right;"><div class="pf-val" style="color:#4ac3e0;" id="pfBarrelVal">$0.00</div><div class="pf-barrels-sub" id="pfBarrelSub">no barrels held</div></div></div>
+          <div class="pf-row"><span class="pf-label" style="color:#7eb5ed;opacity:0.8;">Futures margin</span><span class="pf-val" style="color:#7eb5ed;" id="pfFutMargin">$0.00</span></div>
+          <div class="pf-row"><span class="pf-label" style="color:#c07eed;opacity:0.8;">Futures P&L</span><span class="pf-val" id="pfFutPnl">$0.00</span></div>
+          <hr class="pf-divider"/>
+          <div class="pf-row"><span class="pf-total-label">= Portfolio</span><span class="pf-total-val" id="pfTotal">${fmt$(cash)}</span></div>
+          <div class="pf-pnl" id="pfPnl" style="color:#4a6a7a;">--</div>
+        </div>
+        <div class="bt-log" id="tradeLog"></div>
+      </div>
+      <div class="bt-sidebar">
+        <div class="bt-panel">
+          <div class="bt-panel-title">Session</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span style="font-size:11px;color:#7a9ab5;">Time remaining</span>
+            <span style="font-family:'Share Tech Mono',monospace;font-size:13px;color:#4ac3e0;" id="timeLeft">${fmtTime(timeLeft)}</span>
+          </div>
+          <div class="bt-progress-bar"><div class="bt-progress-fill" id="progFill" style="width:0%"></div></div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px;">
+            <span class="mono-info">Next refresh</span>
+            <span class="mono-info" style="color:#4ac3e0;" id="nextRefreshVal">${fmtR(nextIn)}</span>
+          </div>
+        </div>
+        <div class="bt-panel">
+          <div class="section-tabs">
+            <button class="tab-btn active" id="tab-spot" onclick="window.__btTab('spot')">Spot</button>
+            <button class="tab-btn" id="tab-futures" onclick="window.__btTab('futures')">Futures</button>
+          </div>
+          <div id="panel-spot">
+            <div class="bt-panel-title" style="margin-bottom:6px;">Spot barrels <span class="info-pill">no leverage</span></div>
+            <div class="bt-qty-row"><label>Barrels</label><input type="number" id="spotQty" value="100" min="1"/></div>
+            <div id="spotCostPreview" style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#4a6a7a;margin-bottom:6px;text-align:right;">-- est. cost</div>
+            <div class="bt-btn-row">
+              <button class="bt-btn btn-buy" onclick="window.__btBuy()">BUY</button>
+              <button class="bt-btn btn-sell" onclick="window.__btSell()">SELL</button>
+            </div>
+          </div>
+          <div id="panel-futures" style="display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <span style="font-size:10px;letter-spacing:2px;color:#4a6a7a;text-transform:uppercase;">Futures <span class="info-pill">${LEVERAGE}× · ${CONTRACT_BBLS} bbl/lot</span></span>
+              <button class="info-btn" onclick="window.__btShowInfo()">HOW IT WORKS</button>
+            </div>
+            <div class="bt-qty-row"><label>Contracts</label><input type="number" id="futContracts" value="1" min="1"/></div>
+            <div id="futMarginPreview" style="font-family:'Share Tech Mono',monospace;font-size:10px;color:#4a6a7a;margin-bottom:6px;text-align:right;">-- margin required</div>
+            <div class="bt-btn-row">
+              <button class="bt-btn btn-long" onclick="window.__btLong()">LONG ▲</button>
+              <button class="bt-btn btn-short" onclick="window.__btShort()">SHORT ▼</button>
+            </div>
+            <div style="font-size:9px;color:#2e4a5a;margin-top:6px;font-family:'Share Tech Mono',monospace;line-height:1.5;">Long = profit if price rises<br>Short = profit if price falls<br>Margin call at 80% loss</div>
+          </div>
+        </div>
+        <div class="bt-panel">
+          <div class="bt-panel-title">Open positions</div>
+          <div id="futuresTableWrap"><div class="no-positions">No open positions</div></div>
+        </div>
+        <div class="bt-panel mono-info">
+          <div class="bt-panel-title">Session Info</div>
+          <div>Duration: <span style="color:#c8d6e5">${durations[selIdx].label}</span></div>
+          <div>Refresh: <span style="color:#c8d6e5">every 10 min</span></div>
+          <div>Leverage: <span style="color:#c8d6e5">${LEVERAGE}×</span></div>
+          <div>Contract: <span style="color:#c8d6e5">${CONTRACT_BBLS} bbl</span></div>
+          <div style="margin-top:4px;font-size:9px;color:#2e4a5a;">Source: Yahoo Finance (BZ=F)</div>
+        </div>
+      </div>
+    </div>`;
+    $('spotQty').addEventListener('input',spotPreview);
+    $('futContracts').addEventListener('input',futPreview);
+    spotPreview();futPreview();
+    setTimeout(()=>{drawChart();drawPositionViz();},120);
+  }
+
+  function startGame(){
+    if(selIdx===null)return;
+    cash=startCash;barrels=0;futures=[];priceHistory=[];logs=[];
+    durSecs=durations[selIdx].secs;timeLeft=durSecs;
+    nextIn=REFRESH_SECS;startTime=Date.now();activeTab='spot';
+    renderGame();
+    fetchPrice().then(()=>{
+      startPortfolio=cash;
+      addLog(`Session started · ${fmt$(startCash)} · ${durations[selIdx].label}`,'log-info');
+      updateStats();
+    });
+    ticker=setInterval(()=>{
+      timeLeft=Math.max(0,durSecs-Math.floor((Date.now()-startTime)/1000));
+      nextIn=Math.max(0,REFRESH_SECS-Math.floor((Date.now()-lastFetch)/1000));
+      const p=$('progFill'),tl=$('timeLeft'),nr=$('nextRefreshVal');
+      if(p)p.style.width=((1-timeLeft/durSecs)*100)+'%';
+      if(tl)tl.textContent=fmtTime(timeLeft);
+      if(nr&&!fetching)nr.textContent=fmtR(nextIn);
+      if(nextIn<=0&&!fetching)fetchPrice().then(()=>updateStats());
+      if(timeLeft<=0)endGame();
+    },1000);
+  }
+
+  function renderSetup(){
+    $('mainArea').innerHTML=`<div class="bt-setup">
+      <h2>BARREL TRADER</h2>
+
+      <p style="color:#e8a020;font-family:'Share Tech Mono',monospace;font-size:13px;letter-spacing:1px;margin-bottom:6px;">
+        Start with cash. Grow it as much as possible before time runs out.
+      </p>
+      <p style="color:#4a6a7a;font-family:'Share Tech Mono',monospace;font-size:11px;margin-bottom:18px;max-width:400px;line-height:1.7;">
+        Buy &amp; sell Brent Crude barrels at the <span style="color:#c8d6e5;">live market price</span>.<br>
+        Go <span style="color:#7eb5ed;">long</span> or <span style="color:#c07eed;">short</span> on oil futures with <span style="color:#c8d6e5;">${LEVERAGE}× leverage</span>.<br>
+        Your final score is <span style="color:#c8d6e5;">cash + barrels + futures P&L</span> at session end.
+      </p>
+
+      <div class="setup-cash-row">
+        <label>Starting cash</label>
+        <div style="position:relative;width:160px;">
+          <span style="position:absolute;left:8px;top:50%;transform:translateY(-50%);font-family:'Share Tech Mono',monospace;font-size:16px;color:#e8a020;pointer-events:none;">$</span>
+          <input type="text" id="startCashDisplay" value="${startCash.toLocaleString('en-US')}" inputmode="numeric"
+            style="background:#111820;border:1px solid #1e3a4a;color:#e8a020;font-family:'Share Tech Mono',monospace;font-size:16px;padding:7px 10px 7px 22px;border-radius:5px;width:100%;outline:none;box-sizing:border-box;"/>
+        </div>
+      </div>
+
+      <div style="font-size:11px;color:#4a6a7a;letter-spacing:2px;margin-bottom:10px;text-transform:uppercase;">Select session duration</div>
+      <div class="bt-setup-grid">
+        ${durations.map((d,i)=>`<div class="bt-setup-card${selIdx===i?' selected':''}" onclick="window.__btD(${i})">
+          <div class="card-label">duration</div><div class="card-val">${d.label}</div><div class="card-sub">refresh 10 min</div>
+        </div>`).join('')}
+      </div>
+      <button class="bt-start-btn" id="startBtn" onclick="window.__btS()" ${selIdx===null?'disabled':''}>START TRADING</button>
+    </div>`;
+
+    const cashInput=$('startCashDisplay');
+    cashInput.addEventListener('input',function(){
+      const raw=this.value.replace(/[^0-9]/g,'');
+      const num=parseInt(raw)||0;
+      startCash=Math.max(1000,num);
+      const pos=this.selectionStart,prevLen=this.value.length;
+      this.value=num>0?num.toLocaleString('en-US'):'';
+      const newLen=this.value.length;
+      this.setSelectionRange(pos+(newLen-prevLen),pos+(newLen-prevLen));
+    });
+    cashInput.addEventListener('blur',function(){
+      if(!this.value||parseInt(this.value.replace(/,/g,''))<1000){startCash=1000;this.value='1,000';}
+    });
+  }
+
+  window.__btD=i=>{selIdx=i;document.querySelectorAll('.bt-setup-card').forEach((c,j)=>c.classList.toggle('selected',j===i));const b=$('startBtn');if(b)b.disabled=false;};
+  window.__btS=()=>{const raw=($('startCashDisplay')?.value||'').replace(/[^0-9]/g,'');startCash=Math.max(1000,parseInt(raw)||10000);startGame();};
+  window.__btBuy=doBuy;window.__btSell=doSell;
+  window.__btLong=()=>openFuture('long');window.__btShort=()=>openFuture('short');
+  window.__btTab=switchTab;
+  window.__btCloseFut=id=>closeFuture(id,false);
+  window.__btShowInfo=showInfoModal;
+  window.__btCloseModal=()=>{const l=$('modalLayer');if(l)l.style.display='none';};
+  window.__btR=()=>{
+    clearInterval(ticker);ticker=null;futures=[];
+    selIdx=null;price=null;priceHistory=[];logs=[];
+    const l=$('modalLayer');if(l)l.style.display='none';
+    $('headerPrice').textContent='--.-';$('headerChange').textContent='loading...';$('headerChange').className='';$('headerChange').style.color='#4a6a7a';
+    renderSetup();fetchPrice();
+  };
+
+  renderSetup();fetchPrice();
+})();
+</script>
